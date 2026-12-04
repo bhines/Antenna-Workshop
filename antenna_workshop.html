@@ -105,6 +105,10 @@ body.minimal #viewer{height:max(440px,calc(100vh - 230px))}
 .sep{border:0;border-top:1px solid var(--line);margin:4px 0}
 
 .viewwrap{position:relative}
+#gl3d{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:8px;display:block;pointer-events:none;
+  background:radial-gradient(120% 95% at 50% 30%,var(--panel2),color-mix(in srgb,var(--panel2) 72%,var(--bg)))}
+.viewwrap.gl #viewer{background:transparent}
+#patScale{background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:4px 6px;font-size:.82rem}
 #viewer{display:block;width:100%;height:min(66vh,700px);min-height:360px;border-radius:8px;background:color-mix(in srgb,var(--panel2) 62%,transparent);touch-action:none;cursor:grab}
 #viewer:active{cursor:grabbing}
 .status{position:absolute;left:10px;top:10px;display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:999px;font-size:.78rem;font-weight:600;background:var(--panel);border:1px solid var(--line2);pointer-events:none}
@@ -122,7 +126,7 @@ body.minimal #viewer{height:max(440px,calc(100vh - 230px))}
 .radsel select{background:var(--panel2);border:1px solid var(--line2);border-radius:6px;padding:4px 6px;font-size:.82rem}
 .radsel input[type=range]{width:96px;accent-color:var(--accent)}
 .radsel input[type=range]:disabled{opacity:.4}
-.cbar{display:inline-block;width:84px;height:8px;border-radius:2px;vertical-align:middle;margin:0 6px;background:linear-gradient(90deg,#00008f,#0000ff,#00ffff,#ffff00,#ff0000,#800000)}
+.cbar{display:inline-block;width:84px;height:8px;border-radius:2px;vertical-align:middle;margin:0 6px;background:linear-gradient(90deg,#30123b,#4686fb,#1ae4b6,#a2fc3c,#fabb39,#e4460a,#7a0403)}
 .radcap{font-size:.78rem;color:var(--muted);margin:8px 0 0}
 .radcap b{color:var(--warn)}
 .simrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
@@ -236,7 +240,7 @@ body.minimal footer.maker{padding:12px 14px}
   <canvas id="spectrum" aria-hidden="true"></canvas>
   <div class="brand">
     <h1>Antenna Workshop</h1>
-    <span class="ver">Beta 0.7.1</span>
+    <span class="ver">Beta 0.8</span>
     <span class="tag">One speed c, seven bands. This workshop lives in radio.</span>
   </div>
   <div class="top-actions">
@@ -327,6 +331,7 @@ body.minimal footer.maker{padding:12px 14px}
 
   <section class="panel" id="viewPanel" aria-label="3D model">
     <div class="viewwrap">
+      <canvas id="gl3d" aria-hidden="true"></canvas>
       <canvas id="viewer" tabindex="0" aria-label="Rotatable 3D antenna model. Arrow keys rotate, shift and arrows pan, plus and minus zoom, zero resets." aria-describedby="srDesc"></canvas>
       <div class="status calculated" id="status"><span class="ico" aria-hidden="true">○</span><span id="statusText">Calculated starting dimensions</span></div>
       <ul id="legend" aria-label="Colour legend"></ul>
@@ -345,8 +350,11 @@ body.minimal footer.maker{padding:12px 14px}
       <span class="spacer"></span>
       <button class="btn sm simonly" id="radBtn" aria-pressed="true" title="Show the 3D radiation pattern around the antenna">3D pattern</button>
       <label class="radsel simonly" for="radOp">Opacity <input type="range" id="radOp" min="15" max="100" step="5" value="55"></label>
+      <select id="patScale" class="simonly" aria-label="Pattern scale" title="dB shows 30 dB of range; linear shows field strength"><option value="db">dB scale</option><option value="lin">Linear field</option></select>
       <button class="btn sm" id="dimsBtn" aria-pressed="true">Dimensions</button>
       <button class="btn sm" id="labelsBtn" aria-pressed="true">Labels</button>
+      <button class="btn sm" id="colorBtn" aria-pressed="false" title="Colour each part by its job instead of its material">Role colours</button>
+      <button class="btn sm" id="spinBtn" aria-pressed="false" title="Slowly turn the model">Spin</button>
     </div>
     <p class="hint">Drag: rotate · Right-drag or Shift-drag: pan · Wheel: zoom · Keys work too · Conductor thickness is not to scale</p>
 
@@ -545,7 +553,16 @@ R = (λ / 2) / d</div>
     </div>
 
     <div id="tNew" role="tabpanel" hidden>
-      <h3 style="font-size:.95rem;margin-bottom:6px">0.7.1</h3>
+      <h3 style="font-size:.95rem;margin-bottom:6px">0.8.0</h3>
+      <ul class="prose">
+        <li>New 3D viewer in WebGL. Conductors are shaded metal tubes in the chosen material, tape is drawn as flat strips, and each design gets the hardware a real build has: centre insulator, coax with a ferrite choke, SO-239 or SMA connector, the Yagi's board, the helix ground disc and the patch's board, copper plate and feed line.</li>
+        <li>The radiation pattern is a smooth, lit, see-through surface from a finer simulation grid. It shows a dB scale by default (or linear field strength), uses the smoother Turbo colour map and marks the −3 dB contour with a white line. It morphs smoothly when you change the design.</li>
+        <li>View buttons glide between angles, a drag keeps a little momentum, and Spin turns the model slowly. All motion is off when the system asks for reduced motion.</li>
+        <li>Role colours switches back to colouring parts by their job (reflector, director and so on).</li>
+        <li>Fix: the old 3D view was a mirror image, so a right-hand helix looked left-handed. The view is now right-handed in every angle.</li>
+        <li>Browsers without WebGL keep the previous line drawing.</li>
+      </ul>
+      <h3 style="font-size:.95rem;margin:12px 0 6px">0.7.1</h3>
       <ul class="prose">
         <li>Dipole and inverted-V: the feed gap now sits inside the 0.476 λ tip-to-tip length, and the gap shrinks at high frequencies. Before, the gap was added on top, which made the antenna several percent long at 868 MHz and above.</li>
         <li>Corrected texts: a ground plane with flat radials is about 20–25 Ω (not 36 Ω) and reaches 50 Ω near 30° slope, which is the new default. Inverted-V resonance moves up, not down, in free space. Yagi and helix gain notes now point at the simulated figure.</li>
@@ -633,7 +650,7 @@ R = (λ / 2) / d</div>
 
 <script>
 "use strict";
-const VERSION = "0.7.1";
+const VERSION = "0.8.0";
 const C = 299792458;
 const $ = id => document.getElementById(id);
 const MM = 0.001;
@@ -1362,6 +1379,13 @@ function runTests() {
   const ss = simulate(compute(BY_ID.sleeve, stateFrom({ f: 2440 })), 0.0003);
   ok("simulation: sleeve dipole at 2.44 GHz has a null off its tip", ss && ss.E[0][0] < 0.05 && Math.abs(ss.dmax - 2.15) < 0.4, ss ? `${ss.dmax.toFixed(2)} dBi` : "");
   ok("simulation: every design solves at 145, 435 and 868 MHz", RECORDS.filter(rec => MOMDEF[rec.id]).every(rec => [145, 435, 868].every(f => { const st = stateFrom({ f }); const r = compute(rec, st); const x = simulate(r, 0.001); return x && isFinite(x.dmax) && isFinite(x.Zin[0]); })), "");
+  { const keep = cam; cam = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0 };
+    const px = project(v(1, 0, 0), 100, 0, 0), pz = project(v(0, 0, 1), 100, 0, 0), py = project(v(0, 1, 0), 100, 0, 0); cam = keep;
+    ok("3D view: right-handed, not mirrored (front view: +x right, +z up, +y away)", px.x > 0 && pz.y < 0 && py.depth < 0, ""); }
+  { const hr = compute(BY_ID.helix, stateFrom({ f: 5800, hand: "R" })).geom.filter(g => g.role === "driven"), a = hr[0], b = hr[1];
+    const turn = (b.b.x - b.a.x) * (a.b.y - a.a.y) - (b.b.y - b.a.y) * (a.b.x - a.a.x), rise = a.b.z - a.a.z;
+    ok("helix: RHCP winding turns anticlockwise seen from the open end while it climbs (right-hand thread)", turn < 0 && rise > 0, ""); }
+  ok("3D view: " + (G3.ok ? "WebGL renderer active" : "WebGL unavailable, using the 2D fallback"), true, "");
   ok("radiation: half-power beamwidth of a half-wave = 78°", Math.abs(HPBW - 78) < 0.5, `${HPBW.toFixed(2)}°`);
   ok("wiki: 468 rule at 3.7 MHz = 38.553 m total, 19.277 m per arm", Math.abs(468 / 3.7 * 0.3048 - 38.5531) < 0.001, `${(468 / 3.7 * 0.3048).toFixed(3)} m`);
   ok("wiki: 468 rule equals the app's 0.476 λ within 0.1%", Math.abs(468 * 0.3048 / (C / 1e6) / 0.476 - 1) < 0.001, "");
@@ -1390,7 +1414,7 @@ function segLengthCheck(rec, r) {
    UI
    ===================================================================== */
 let res = null, model = [], showLabels = true, showDims = true, highlight = null, tokens = {};
-let cam = { yaw: -0.7, pitch: 0.42, zoom: 1, panX: 0, panY: 0 };
+let cam = { yaw: -0.65, pitch: 0.45, zoom: 1, panX: 0, panY: 0 };
 const canvas = $("viewer"), ctx = canvas.getContext("2d"), font = () => getComputedStyle(document.body).fontFamily;
 
 function readTokens() {
@@ -1447,10 +1471,15 @@ function generate() {
   renderWiki();
   if (typeof fxRefresh === "function") fxRefresh();
 
-  const roles = [...new Set(model.map(m => m.role))];
-  $("legend").innerHTML = roles.map(r => `<li><i style="background:var(--r-${r})"></i>${ROLE_NAMES[r]}</li>`).join("") + `<li><i style="background:var(--r-feed);width:8px;height:8px;border-radius:50%"></i>Feed point</li>`;
   $("srDesc").textContent = `${rec.name} at ${s.f} MHz. ` + res.rows.map(r => `${r.name}: ${fmtRow(r)}`).join("; ");
-  render();
+  render(); renderLegend();
+}
+// Material legend for the realistic 3D view; role legend for role colours or the 2D fallback.
+function renderLegend() {
+  const feed = `<li><i style="background:var(--r-feed);width:8px;height:8px;border-radius:50%"></i>Feed point</li>`;
+  if (G3.ok && colorMode === "real") { $("legend").innerHTML = G3.legend().map(([n, css]) => `<li><i style="background:${css}"></i>${esc(n)}</li>`).join("") + feed; return; }
+  const roles = [...new Set(model.map(m => m.role))];
+  $("legend").innerHTML = roles.map(r => `<li><i style="background:var(--r-${r})"></i>${ROLE_NAMES[r]}</li>`).join("") + feed;
 }
 
 /* ---------- Info card ---------- */
@@ -1679,9 +1708,9 @@ function updateSim() {
   if (!sim) { ids.forEach(i => set(i, simPending ? "…" : "–")); cap.textContent = simPending ? "Simulating…" : simNote || "Simulation not available for these inputs."; return; }
   set("sDir", sim.dmax.toFixed(1) + " dBi"); set("sFb", sim.fb > 3 ? sim.fb.toFixed(0) + " dB" : "–"); set("sZ", fmtZ(sim.Zin));
   set("sSwr", (sim.swr < 20 ? sim.swr.toFixed(1) : "> 20") + " : 1", sim.swr <= 2 ? "good" : sim.swr > 3 ? "poor" : "");
-  cap.innerHTML = `Simulated in free space at the feed point, before any matching. Pattern colour: weak<span class="cbar" aria-hidden="true"></span>strong.${sim.thick ? " <b>Wire is thick for this frequency: treat these numbers as rough.</b>" : ""}`;
+  cap.innerHTML = `Simulated in free space at the feed point, before any matching. Pattern: ${patScale === "db" ? "dB scale, 30 dB from the centre to the strongest point" : "linear field strength"}; the white line marks −3 dB. Weak<span class="cbar" aria-hidden="true"></span>strong.${sim.thick ? " <b>Wire is thick for this frequency: treat these numbers as rough.</b>" : ""}`;
 }
-const simCache = new Map(), SIM_NT = 36, SIM_NP = 48;
+const simCache = new Map(), SIM_NT = 60, SIM_NP = 96;
 const SIM_DIRS = (() => { const out = [];
   for (let i = 0; i <= SIM_NT; i++) { const th = i / SIM_NT * Math.PI;
     for (let j = 0; j <= SIM_NP; j++) { const ph = j / SIM_NP * 2 * Math.PI; out.push([Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)]); } }
@@ -1707,7 +1736,11 @@ function simulate(r, aOverride) {
   } catch (e) { console.warn("simulation failed", e); return null; }
 }
 // MATLAB-style "jet" colour map: dark blue (weak) → cyan → yellow → red → dark red (strongest).
-const jet = t => { const c = x => 255 * Math.max(0, Math.min(1, x)); return [c(1.5 - Math.abs(4 * t - 3)), c(1.5 - Math.abs(4 * t - 2)), c(1.5 - Math.abs(4 * t - 1))]; };
+// "Turbo" colour map (Google, 2019): dark blue (weak) → cyan → green → yellow → red (strongest). Smoother than jet.
+const turbo = t => { t = Math.max(0, Math.min(1, t)); const c = x => 255 * Math.max(0, Math.min(1, x));
+  return [c(0.13572138 + t * (4.61539260 + t * (-42.66032258 + t * (132.13108234 + t * (-152.94239396 + t * 59.28637943))))),
+    c(0.09140261 + t * (2.19418839 + t * (4.84296658 + t * (-14.18503333 + t * (4.27729857 + t * 2.82956604))))),
+    c(0.10667330 + t * (12.64194608 + t * (-60.58204836 + t * (110.36276771 + t * (-89.90310912 + t * 27.34824973)))))]; };
 const fmtZ = z => `${z[0].toFixed(0)} ${z[1] >= 0 ? "+" : "−"} j${Math.abs(z[1]).toFixed(0)} Ω`;
 function drawRadiation(pt, scale, modelExt) {
   if (!radOn || !res || !sim) return;
@@ -1732,7 +1765,7 @@ function drawRadiation(pt, scale, modelExt) {
   ctx.save(); ctx.globalAlpha = radOpacity; ctx.lineJoin = "round";
   const solid = radOpacity > 0.97;
   for (const q of quads) {
-    const [r, g, b] = jet(q.e), k = q.lit, col = `rgb(${Math.round(r * k)},${Math.round(g * k)},${Math.round(b * k)})`;
+    const [r, g, b] = turbo(q.e), k = q.lit, col = `rgb(${Math.round(r * k)},${Math.round(g * k)},${Math.round(b * k)})`;
     ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(q.a.x, q.a.y); ctx.lineTo(q.b.x, q.b.y); ctx.lineTo(q.c.x, q.c.y); ctx.lineTo(q.d.x, q.d.y); ctx.closePath(); ctx.fill();
     if (solid) { ctx.strokeStyle = col; ctx.lineWidth = 0.7; ctx.stroke(); }
   }
@@ -1756,21 +1789,319 @@ function renderWiki() {
   $("wkNote").textContent = `At ${f} MHz, λ = ${fmt(lam)}. The k-factor length is ${diff >= 0 ? "+" : ""}${diff.toFixed(1)}% compared with this app. Change the frequency or the conductor diameter to see the effect.`;
 }
 
+/* ---------- WebGL viewer ----------
+   Draws the scene with the same orthographic camera as project(), so the labels on the 2D
+   overlay canvas line up with the 3D model. Conductors become shaded tubes (or flat strips for
+   tape) in the chosen metal, and HW[...] adds the parts a real build has: boards, insulators,
+   coax with a choke, connectors. The radiation pattern is a smooth translucent surface that
+   morphs when the design changes. Without WebGL, render() falls back to the 2D drawing. */
+const P3 = {
+  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+  mul: (a, s) => [a[0] * s, a[1] * s, a[2] * s], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  len: a => Math.hypot(a[0], a[1], a[2]), norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+};
+// Linear RGB-ish base colours (0–1). Metals get most of their look from reflections in the shader.
+const MATCOL = {
+  copper: [0.80, 0.45, 0.26], aluminum: [0.80, 0.82, 0.85], brass: [0.84, 0.67, 0.30], tape: [0.86, 0.50, 0.30],
+  silver: [0.80, 0.81, 0.84], gold: [0.90, 0.71, 0.30], plastic: [0.90, 0.89, 0.85], coax: [0.17, 0.18, 0.20],
+  ferrite: [0.32, 0.32, 0.35], box: [0.58, 0.60, 0.63], fr4: [0.20, 0.42, 0.25], rogers: [0.86, 0.82, 0.70],
+  ptfe: [0.94, 0.92, 0.85], foam: [0.95, 0.95, 0.93], cardboard: [0.70, 0.55, 0.37], plywood: [0.80, 0.64, 0.42], plexi: [0.80, 0.90, 0.96]
+};
+const MATINFO = { // [legend name, metal 0–1, alpha]
+  copper: ["Copper", 1, 1], aluminum: ["Aluminium", 1, 1], brass: ["Brass", 1, 1], tape: ["Copper tape", 1, 1], silver: ["Connector", 1, 1], gold: ["SMA connector", 1, 1],
+  plastic: ["Insulator", 0, 1], coax: ["Coax", 0.15, 1], ferrite: ["Ferrite choke", 0.1, 1], box: ["Matching box", 0.2, 1],
+  fr4: ["FR-4 board", 0, 0.92], rogers: ["Rogers board", 0, 0.92], ptfe: ["PTFE board", 0, 0.92], foam: ["Foam board", 0, 1],
+  cardboard: ["Cardboard", 0, 1], plywood: ["Plywood", 0, 1], plexi: ["Acrylic board", 0, 0.35]
+};
+const hexRGB = h => { const m = /^#?([0-9a-f]{6})$/i.exec(String(h).trim()); if (!m) return [0.5, 0.5, 0.5]; const n = parseInt(m[1], 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; };
+const rgbCss = c => `rgb(${c.map(x => Math.round(Math.min(1, x) * 255)).join(",")})`;
+let colorMode = "real", patScale = "db";
+
+// Collects triangles: position, normal, colour+alpha, [metal, glow] = 12 floats per vertex.
+class MeshBuilder {
+  constructor() { this.op = []; this.tr = []; this.used = new Map(); this.lo = [1e9, 1e9, 1e9]; this.hi = [-1e9, -1e9, -1e9]; }
+  vert(arr, p, n, m) { arr.push(p[0], p[1], p[2], n[0], n[1], n[2], m.c[0], m.c[1], m.c[2], m.a, m.metal, m.glow);
+    for (let i = 0; i < 3; i++) { if (p[i] < this.lo[i]) this.lo[i] = p[i]; if (p[i] > this.hi[i]) this.hi[i] = p[i]; } }
+  tri(a, b, c, na, nb, nc, m) { const arr = m.a < 0.99 ? this.tr : this.op; this.vert(arr, a, na, m); this.vert(arr, b, nb, m); this.vert(arr, c, nc, m);
+    if (m.legend && !this.used.has(m.legend)) this.used.set(m.legend, m.css); }
+  quad(a, b, c, d, n, m) { this.tri(a, b, c, n, n, n, m); this.tri(a, c, d, n, n, n, m); }
+  tube(a, b, r, m, o = {}) {
+    const ax = P3.sub(b, a), L = P3.len(ax); if (L < 1e-12 || !(r > 0)) return;
+    const u = P3.mul(ax, 1 / L), t = Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], e1 = P3.norm(P3.cross(u, t)), e2 = P3.cross(u, e1), N = o.sides || 18;
+    const ring = k => { const an = k / N * 2 * Math.PI; return P3.add(P3.mul(e1, Math.cos(an)), P3.mul(e2, Math.sin(an))); };
+    for (let k = 0; k < N; k++) {
+      const n0 = ring(k), n1 = ring(k + 1), p00 = P3.add(a, P3.mul(n0, r)), p01 = P3.add(b, P3.mul(n0, r)), p10 = P3.add(a, P3.mul(n1, r)), p11 = P3.add(b, P3.mul(n1, r));
+      this.tri(p00, p10, p11, n0, n1, n1, m); this.tri(p00, p11, p01, n0, n1, n0, m);
+      if (o.caps !== false) { const nu = P3.mul(u, -1); this.tri(a, p10, p00, nu, nu, nu, m); this.tri(b, p01, p11, u, u, u, m); }
+    }
+  }
+  ball(c, r, m, st = 8, sl = 14) {
+    const P = (i, j) => { const th = i / st * Math.PI, ph = j / sl * 2 * Math.PI; return [Math.sin(th) * Math.cos(ph), Math.sin(th) * Math.sin(ph), Math.cos(th)]; };
+    for (let i = 0; i < st; i++) for (let j = 0; j < sl; j++) {
+      const n00 = P(i, j), n10 = P(i + 1, j), n11 = P(i + 1, j + 1), n01 = P(i, j + 1), q = n => P3.add(c, P3.mul(n, r));
+      this.tri(q(n00), q(n10), q(n11), n00, n10, n11, m); this.tri(q(n00), q(n11), q(n01), n00, n11, n01, m);
+    }
+  }
+  rod(a, b, r, m) { this.tube(a, b, r, m, { caps: false }); this.ball(a, r, m); this.ball(b, r, m); }
+  box(lo, hi, m) {
+    const [x0, y0, z0] = lo, [x1, y1, z1] = hi;
+    this.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], m); this.quad([x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [0, 0, -1], m);
+    this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], m); this.quad([x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [0, 1, 0], m);
+    this.quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], m); this.quad([x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [1, 0, 0], m);
+  }
+  strip(a, b, w, t, m) { // flat tape along a→b, width w, thickness t
+    const u = P3.norm(P3.sub(b, a)), up = Math.abs(u[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1], wd = P3.norm(P3.cross(up, u)), td = P3.cross(u, wd);
+    const C = (s, p, q) => P3.add(P3.add(s ? b : a, P3.mul(wd, p * w / 2)), P3.mul(td, q * t / 2));
+    const f = (p, q, r, s, n) => this.quad(p, q, r, s, n, m);
+    f(C(0, -1, 1), C(1, -1, 1), C(1, 1, 1), C(0, 1, 1), td); f(C(0, -1, -1), C(0, 1, -1), C(1, 1, -1), C(1, -1, -1), P3.mul(td, -1));
+    f(C(0, 1, -1), C(0, 1, 1), C(1, 1, 1), C(1, 1, -1), wd); f(C(0, -1, -1), C(1, -1, -1), C(1, -1, 1), C(0, -1, 1), P3.mul(wd, -1));
+    f(C(0, -1, -1), C(0, -1, 1), C(0, 1, 1), C(0, 1, -1), P3.mul(u, -1)); f(C(1, -1, -1), C(1, 1, -1), C(1, 1, 1), C(1, -1, 1), u);
+  }
+}
+
+/* Extra hardware per design. k holds sizes and helpers; returning a function skips the
+   model segments it matches (because the hardware draws them in a better way). */
+const HW = {
+  dip(B, k) { const w = k.d.gap / 2 + k.rv * 3.4, h = k.rv * 2.6; B.box([-w, -h, -h], [w, h, h], k.mat("plastic")); k.coax([[0, 0, -h], [0, 0, -k.ext * 0.34]], true); },
+  inv(B, k) { const w = k.d.gap / 2 + k.rv * 3.4, h = k.rv * 2.6; B.box([-w, -h, -h * 1.6], [w, h, h], k.mat("plastic")); k.coax([[0, 0, -h * 1.6], [0, 0, -k.ext * 0.5]], true); },
+  moxon(B, k) { const h = k.rv * 2.6; B.box([-k.rv * 3.4, -h, -h], [k.rv * 3.4, h, h], k.mat("plastic")); k.coax([[0, 0, -h], [0, 0, -k.ext * 0.3]], true); },
+  gp(B, k) {
+    const f = Math.min(0.0127, k.ext * 0.08), t = Math.max(0.0015, k.ext * 0.008), br = Math.min(0.008, k.ext * 0.04), ins = Math.max(k.rv * 1.9, f * 0.35);
+    B.box([-f, -f, -t], [f, f, 0], k.mat("silver")); B.tube([0, 0, 0], [0, 0, ins * 1.1], ins, k.mat("plastic"));
+    B.tube([0, 0, -t], [0, 0, -t - br * 2.6], br, k.mat("silver"), { sides: 6 });
+    k.coax([[0, 0, -t - br * 2.6], [0, 0, -k.ext * 0.42]], false);
+  },
+  vertical(B, k) { const b = k.ext * 0.035; B.box([-b, -b * 0.8, -b * 2.4], [b, b * 0.8, -b * 0.3], k.mat("box")); B.tube([0, 0, -b * 0.3], [0, 0, 0], k.rv * 1.9, k.mat("plastic"));
+    k.coax([[0, 0, -b * 2.4], [0, 0, -k.ext * 0.3]], true); },
+  jpole(B, k) { const sp = k.d.sp, tap = k.d.stub * k.s.jtap / 100, out = k.ext * 0.06;
+    k.coax([[sp / 2, 0, tap], [sp / 2, -out, tap], [sp / 2, -out, -k.ext * 0.16]], true); },
+  sleeve(B, k) { const rs = Math.max(k.cr * 2.1, k.rv * 2.4);
+    B.tube([0, 0, 0], [0, 0, -k.d.slv], rs, k.mat("brass", "slv", "sleeve"));
+    B.tube([0, 0, rs * 0.9], [0, 0, 0], rs * 0.8, k.mat("plastic"));
+    k.coax([[0, 0, -k.d.slv], [0, 0, -k.d.slv - k.ext * 0.5]], false);
+    return g => g.role === "sleeve"; },
+  helix(B, k) { const R = k.d.gnd / 2, tb = Math.max(0.0016, k.ext * 0.012), r = k.d.circ / (2 * Math.PI), sr = Math.min(0.0032, k.ext * 0.05);
+    B.tube([0, 0, -tb], [0, 0, 0], R, k.mat("copper", "gnd", "ground"), { sides: 64 });
+    B.tube([r, 0, -tb], [r, 0, -tb - sr * 0.9], sr * 1.35, k.mat("gold"), { sides: 6 }); B.tube([r, 0, -tb - sr * 0.9], [r, 0, -tb - sr * 2.8], sr, k.mat("gold"));
+    k.coax([[r, 0, -tb - sr * 2.8], [r, 0, -k.ext * 0.45]], false);
+    return g => g.role === "ground"; },
+  yagi(B, k) { const d = k.d, sub = k.s.substrate || "foam", yR = -d.s1, y2 = d.s2 + d.s3, xw = d.refl / 2 + k.ext * 0.04, y0 = yR - k.ext * 0.05, y1 = y2 + k.ext * 0.05;
+    const top = k.tape ? -k.tt / 2 : -k.rv, bt = Math.max(0.005, k.ext * 0.012);
+    if (sub === "none") B.box([-k.rv * 3, y0, top - k.rv * 6], [k.rv * 3, y1, top], k.mat("plastic"));
+    else B.box([-xw, y0, top - bt], [xw, y1, top], k.mat(sub));
+    const zc = top - (sub === "none" ? k.rv * 6 : bt) - k.cr;
+    k.coax([[0, 0, top], [0, 0, zc]], false, null);
+    k.coax([[0, 0, zc], [0, -d.bal, zc]], false, "bal");
+    k.coax([[0, -d.bal, zc], [0, -d.bal, zc - k.ext * 0.22]], true);
+    return g => g.role === "boom" || g.role === "balun"; },
+  patch(B, k) { const d = k.d, s = k.s, h = s.ph * MM, W = d.W, L = d.L, gw = d.gw, gl = d.gl, ct = Math.max(0.000035, k.ext * 0.004), er = s.er;
+    const brd = er >= 4 ? "fr4" : er >= 3 ? "rogers" : er > 1.5 ? "ptfe" : null;
+    B.box([-gw / 2, -gl / 2, -ct], [gw / 2, gl / 2, 0], k.mat("copper", ["gw", "gl"], "ground"));
+    if (brd) B.box([-gw / 2, -gl / 2, 0], [gw / 2, gl / 2, h], k.mat(brd, "thick"));
+    else for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) B.tube([x * W * 0.36, y * L * 0.36, 0], [x * W * 0.36, y * L * 0.36, h], k.ext * 0.012, k.mat("plastic"));
+    const wf = Math.min(W * 0.3, h * (er >= 4 ? 1.9 : er >= 3 ? 2.3 : er > 1.5 ? 3.1 : 4.9)), gp = wf * 0.6, ins = d.inset, cu = k.mat("copper", ["W", "L"], "driven");
+    if (ins > 0) { B.box([-W / 2, -L / 2, h], [-wf / 2 - gp, L / 2, h + ct], cu); B.box([wf / 2 + gp, -L / 2, h], [W / 2, L / 2, h + ct], cu); B.box([-wf / 2 - gp, -L / 2 + ins, h], [wf / 2 + gp, L / 2, h + ct], cu); }
+    else B.box([-W / 2, -L / 2, h], [W / 2, L / 2, h + ct], cu);
+    B.box([-wf / 2, -gl / 2, h], [wf / 2, -L / 2 + ins, h + ct], k.mat("copper", "inset", "feed"));
+    const sr = Math.min(0.0032, k.ext * 0.06), zc = Math.max(h / 2, sr);
+    B.box([-sr * 1.6, -gl / 2 - sr * 0.8, zc - sr * 1.6], [sr * 1.6, -gl / 2, zc + sr * 1.6], k.mat("gold"));
+    B.tube([0, -gl / 2 - sr * 0.8, zc], [0, -gl / 2 - sr * 3.2, zc], sr, k.mat("gold"));
+    k.coax([[0, -gl / 2 - sr * 3.2, zc], [0, -gl / 2 - k.ext * 0.45, zc]], false);
+    return () => true; }
+};
+
+const G3 = (() => {
+  const cv = $("gl3d");
+  let gl = null;
+  try { gl = cv.getContext("webgl", { antialias: true, alpha: true }) || cv.getContext("experimental-webgl", { antialias: true, alpha: true }); } catch (e) { gl = null; }
+  if (!gl) { cv.hidden = true; return { ok: false }; }
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog = (vs, fs, attrs) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+    attrs.forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const nm = gl.getActiveUniform(p, i).name; u[nm] = gl.getUniformLocation(p, nm); }
+    return { p, u }; };
+  let PH, PP, PL;
+  try {
+    PH = prog(`attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;attribute vec2 aM;uniform mat4 uMVP;uniform vec3 uO;varying vec3 vN;varying vec4 vC;varying vec2 vM;
+void main(){vN=aN;vC=aC;vM=aM;gl_Position=uMVP*vec4(aP-uO,1.0);}`,
+    `precision mediump float;uniform vec3 uV;uniform vec3 uK;uniform vec3 uF;uniform vec3 uSky;uniform vec3 uGnd;uniform vec3 uHl;varying vec3 vN;varying vec4 vC;varying vec2 vM;
+void main(){vec3 n=normalize(vN);if(dot(n,uV)<0.0)n=-n;float metal=vM.x;vec3 b=vC.rgb;
+vec3 amb=mix(uGnd,uSky,0.5+0.5*n.z);float dk=max(dot(n,uK),0.0),df=max(dot(n,uF),0.0);
+vec3 h=normalize(uK+uV);float sp=pow(max(dot(n,h),0.0),mix(30.0,80.0,metal));
+vec3 r=reflect(-uV,n);vec3 env=mix(uGnd,uSky,smoothstep(-0.35,0.65,r.z));float fr=pow(1.0-max(dot(n,uV),0.0),4.0);
+vec3 dif=b*(amb*0.5+dk*0.75+df*0.22);vec3 met=b*(env*0.9+dk*0.3)+fr*0.25*uSky;
+vec3 c=mix(dif,met,metal)+mix(vec3(0.22),b*1.1+0.25,metal)*sp;c=mix(c,uHl*(0.55+0.45*dk)+sp*0.4,vM.y);
+gl_FragColor=vec4(c*vC.a,vC.a);}`, ["aP", "aN", "aC", "aM"]);
+    PP = prog(`attribute vec3 aP;attribute vec3 aN;attribute vec2 aV;uniform mat4 uMVP;uniform vec3 uO;uniform vec3 uC;uniform float uR;varying vec3 vN;varying vec2 vV;
+void main(){vN=aN;vV=aV;gl_Position=uMVP*vec4(uC+aP*uR-uO,1.0);}`,
+    `precision mediump float;uniform vec3 uV;uniform vec3 uK;uniform float uA;uniform float uDb;varying vec3 vN;varying vec2 vV;
+vec3 turbo(float t){t=clamp(t,0.0,1.0);return clamp(vec3(
+0.13572138+t*(4.61539260+t*(-42.66032258+t*(132.13108234+t*(-152.94239396+t*59.28637943)))),
+0.09140261+t*(2.19418839+t*(4.84296658+t*(-14.18503333+t*(4.27729857+t*2.82956604)))),
+0.10667330+t*(12.64194608+t*(-60.58204836+t*(110.36276771+t*(-89.90310912+t*27.34824973))))),0.0,1.0);}
+void main(){vec3 n=normalize(vN);float f=dot(n,uV);if(f<0.0){n=-n;f=-f;}vec3 b=turbo(vV.x);
+float dk=max(dot(n,uK),0.0);vec3 h=normalize(uK+uV);float sp=pow(max(dot(n,h),0.0),48.0);float fr=pow(1.0-f,2.2);
+vec3 c=b*(0.5+0.55*dk)+vec3(0.22)*sp+fr*0.12;float a=uA>0.97?1.0:clamp(uA*(0.28+0.75*fr),0.0,1.0);
+float d=abs(vV.y+3.0),l=(1.0-smoothstep(0.05,0.2,d))*uDb;c=mix(c,vec3(1.0),l*0.75);a=max(a,l*0.7);
+gl_FragColor=vec4(c*a,a);}`, ["aP", "aN", "aV"]);
+    PL = prog(`attribute vec3 aP;attribute vec4 aC;uniform mat4 uMVP;uniform vec3 uO;varying vec4 vC;void main(){vC=aC;gl_Position=uMVP*vec4(aP-uO,1.0);}`,
+      `precision mediump float;varying vec4 vC;void main(){gl_FragColor=vec4(vC.rgb*vC.a,vC.a);}`, ["aP", "aC"]);
+  } catch (e) { console.warn("WebGL viewer disabled:", e); cv.hidden = true; return { ok: false }; }
+
+  const mk = () => ({ b: gl.createBuffer(), n: 0 });
+  const hwOp = mk(), hwTr = mk(), patV = mk(), lines = mk(), shadow = mk(), patIdx = gl.createBuffer();
+  let patCount = 0, sceneRes = null, sceneKey = "", hwLo = [0, 0, 0], legend = [];
+  const fill = (o, data) => { gl.bindBuffer(gl.ARRAY_BUFFER, o.b); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); };
+
+  function setScene(r, key) {
+    if (r === sceneRes && key === sceneKey) return; sceneRes = r; sceneKey = key;
+    const B = new MeshBuilder(); legend = [];
+    if (r) {
+      const pts = r.geom.flatMap(g => [g.a, g.b]), ext = Math.max(...[0, 1, 2].map(i => { const k = "xyz"[i], a = pts.map(p => p[k]); return Math.max(...a) - Math.min(...a); }), 1e-6);
+      const matKey = $("material").value, tape = matKey === "tape", phys = wireRadius(), rv = Math.min(Math.max(tape ? 0 : phys, ext * 0.009), r.rec.id === "jpole" ? r.d.sp * 0.28 : Infinity);
+      const tw = Math.max(lenMM("diameter") * MM, ext * 0.01), tt = Math.max(0.00012, ext * 0.0028);
+      const cr = Math.max(r.s.f > 1500 ? 0.0006 : r.s.f > 600 ? 0.00125 : 0.0025, ext * 0.0075), dimC = hexRGB(tokens.dim);
+      const isHl = rid => highlight != null && (Array.isArray(rid) ? rid.includes(highlight) : rid === highlight);
+      const mat = (kind, rid, role) => {
+        const metalKind = kind === "cond" ? matKey : kind, info = MATINFO[metalKind] || ["", 0, 1];
+        let c = MATCOL[metalKind] || [0.6, 0.6, 0.6], metal = info[1], name = info[0];
+        if (colorMode === "role" && role && tokens.roles[role]) { c = hexRGB(tokens.roles[role]); metal = 0.3; name = ROLE_NAMES[role]; }
+        const glow = isHl(rid) ? 1 : 0;
+        return { c, a: info[2], metal, glow, legend: name, css: rgbCss(c) };
+      };
+      const coax = (path, choke, rid) => { const m = mat("coax", rid, rid ? "balun" : null);
+        for (let i = 0; i < path.length - 1; i++) { B.tube(path[i], path[i + 1], cr, m, { sides: 14, caps: false }); B.ball(path[i + 1], cr, m); }
+        B.ball(path[0], cr, m);
+        if (choke) { const a = path[0], u = P3.norm(P3.sub(path[1], a)), L = P3.len(P3.sub(path[1], a)), fm = mat("ferrite");
+          for (let q = 0; q < 3; q++) { const s0 = cr * 4 + q * cr * 7.5; if (s0 + cr * 5 > L) break; B.tube(P3.add(a, P3.mul(u, s0)), P3.add(a, P3.mul(u, s0 + cr * 5.5)), cr * 2.7, fm, { sides: 20 }); } } };
+      const k = { d: r.d, s: r.s, ext, rv, cr, tt, tape, mat, coax };
+      const skip = (HW[r.rec.id] ? HW[r.rec.id](B, k) : null) || (() => false);
+      for (const g of r.geom) {
+        if (skip(g)) continue;
+        const a = [g.a.x, g.a.y, g.a.z], b = [g.b.x, g.b.y, g.b.z];
+        if (g.role === "boom") { const w = rv * 3; B.box([Math.min(a[0], b[0]) - w, Math.min(a[1], b[1]), Math.min(a[2], b[2]) - w], [Math.max(a[0], b[0]) + w, Math.max(a[1], b[1]), Math.max(a[2], b[2]) + w], mat("plastic")); continue; }
+        if (g.role === "balun") { coax([a, b], false, g.rowId); continue; }
+        const m = mat("cond", g.rowId, g.role);
+        if (tape) B.strip(a, b, tw, tt, m); else B.rod(a, b, g.role === "feed" ? rv * 0.7 : rv, m);
+      }
+      legend = [...B.used.entries()];
+      hwLo = B.lo;
+    }
+    fill(hwOp, new Float32Array(B.op)); hwOp.n = B.op.length / 12;
+    fill(hwTr, new Float32Array(B.tr)); hwTr.n = B.tr.length / 12;
+  }
+
+  // ----- radiation pattern: grid of radii on (θ, φ), morphing between designs -----
+  const NT = SIM_NT, NP = SIM_NP, NV = (NT + 1) * (NP + 1);
+  { const idx = new Uint16Array(NT * NP * 6); let q = 0;
+    for (let i = 0; i < NT; i++) for (let j = 0; j < NP; j++) { const a = i * (NP + 1) + j, b = a + NP + 1; idx.set([a, b, b + 1, a, b + 1, a + 1], q); q += 6; }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, patIdx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW); patCount = idx.length; }
+  const DIR = new Float32Array(NV * 3);
+  for (let i = 0; i <= NT; i++) for (let j = 0; j <= NP; j++) { const th = i / NT * Math.PI, ph = j / NP * 2 * Math.PI, o = (i * (NP + 1) + j) * 3;
+    DIR[o] = Math.sin(th) * Math.cos(ph); DIR[o + 1] = Math.sin(th) * Math.sin(ph); DIR[o + 2] = Math.cos(th); }
+  let shown = null, from = null, target = null, t0 = 0, patSim, patMode, morphMs = 420;
+  const gridOf = (sm, mode) => { const V = new Float32Array(NV), D = new Float32Array(NV);
+    for (let i = 0; i <= NT; i++) for (let j = 0; j <= NP; j++) { const e = sm.E[i][j], db = 20 * Math.log10(Math.max(e, 1e-4)), o = i * (NP + 1) + j;
+      D[o] = db; V[o] = mode === "db" ? Math.max(0, 1 + db / 30) : e; }
+    return { V, D, c: [sm.center.x, sm.center.y, sm.center.z] }; };
+  function upload(g) {
+    const out = new Float32Array(NV * 8), P = new Float32Array(NV * 3);
+    for (let o = 0; o < NV; o++) { const r = g.V[o]; P[o * 3] = DIR[o * 3] * r; P[o * 3 + 1] = DIR[o * 3 + 1] * r; P[o * 3 + 2] = DIR[o * 3 + 2] * r; }
+    const at = (i, j) => { i = Math.max(0, Math.min(NT, i)); j = (j + NP) % NP; return (i * (NP + 1) + j) * 3; };
+    for (let i = 0; i <= NT; i++) for (let j = 0; j <= NP; j++) {
+      const o = i * (NP + 1) + j, a = at(i + 1, j), b = at(i - 1, j), c = at(i, j + 1), d = at(i, j - 1);
+      const tx = P[a] - P[b], ty = P[a + 1] - P[b + 1], tz = P[a + 2] - P[b + 2], ux = P[c] - P[d], uy = P[c + 1] - P[d + 1], uz = P[c + 2] - P[d + 2];
+      let nx = ty * uz - tz * uy, ny = tz * ux - tx * uz, nz = tx * uy - ty * ux, nl = Math.hypot(nx, ny, nz);
+      if (nl < 1e-9) { nx = DIR[o * 3]; ny = DIR[o * 3 + 1]; nz = DIR[o * 3 + 2]; nl = 1; }
+      out.set([P[o * 3], P[o * 3 + 1], P[o * 3 + 2], nx / nl, ny / nl, nz / nl, g.V[o], g.D[o]], o * 8);
+    }
+    fill(patV, out);
+  }
+  function setPattern(sm, mode, now) {
+    if (sm === patSim && mode === patMode) return false; patSim = sm; patMode = mode;
+    if (!sm) { shown = from = target = null; return false; }
+    const tg = gridOf(sm, mode);
+    if (reduceMotion.matches) { shown = tg; target = null; upload(shown); return false; }
+    from = shown || { V: new Float32Array(NV), D: new Float32Array(NV).fill(-40), c: tg.c };
+    target = tg; t0 = now; return step(now);
+  }
+  function step(now) {
+    if (!target) return false;
+    const t = Math.min(1, (now - t0) / morphMs), e = 1 - Math.pow(1 - t, 3), V = new Float32Array(NV), D = new Float32Array(NV);
+    for (let o = 0; o < NV; o++) { V[o] = from.V[o] + (target.V[o] - from.V[o]) * e; D[o] = from.D[o] + (target.D[o] - from.D[o]) * e; }
+    shown = { V, D, c: from.c.map((x, i) => x + (target.c[i] - x) * e) }; upload(shown);
+    if (t >= 1) { shown = target; target = null; return false; }
+    return true;
+  }
+
+  function resize(W, H, dpr) { cv.width = Math.max(1, Math.round(W * dpr)); cv.height = Math.max(1, Math.round(H * dpr)); }
+  const bind = (P, o, layout) => { gl.useProgram(P.p); gl.bindBuffer(gl.ARRAY_BUFFER, o.b); let off = 0; const stride = layout.reduce((a, b) => a + b, 0) * 4;
+    for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i);
+    layout.forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, stride, off); off += n * 4; }); };
+  const common = (P, U) => { gl.uniformMatrix4fv(P.u.uMVP, false, U.mvp); gl.uniform3fv(P.u.uO, U.o); if (P.u.uV) gl.uniform3fv(P.u.uV, U.V); if (P.u.uK) gl.uniform3fv(P.u.uK, U.K); };
+
+  // f = { c, radius, scale, W, H, floorZ, patR }
+  function draw(f) {
+    const ca = Math.cos(cam.yaw), sa = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), s = f.scale, zk = 1 / (f.radius * 4);
+    const r0 = [2 * s / f.W * ca, -2 * s / f.W * sa, 0, 2 * cam.panX / f.W], r1 = [2 * s / f.H * sa * sp, 2 * s / f.H * ca * sp, 2 * s / f.H * cp, -2 * cam.panY / f.H],
+      r2 = [zk * sa * cp, zk * ca * cp, -zk * sp, 0];
+    const mvp = new Float32Array([r0[0], r1[0], r2[0], 0, r0[1], r1[1], r2[1], 0, r0[2], r1[2], r2[2], 0, r0[3], r1[3], r2[3], 1]);
+    const V = [-sa * cp, -ca * cp, sp], R = [ca, -sa, 0], Up = [sa * sp, ca * sp, cp];
+    const comb = (a, b, c) => P3.norm(P3.add(P3.add(P3.mul(R, a), P3.mul(Up, b)), P3.mul(V, c)));
+    const light = getComputedStyle(document.documentElement).colorScheme === "light";
+    const U = { mvp, o: [f.c.x, f.c.y, f.c.z], V, K: comb(-0.4, 0.75, 0.55) };
+    gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.CULL_FACE);
+    // floor: soft shadow and fading grid
+    const gz = f.floorZ, ext = f.radius * 0.75, cx = f.c.x, cy = f.c.y, gc = hexRGB(tokens.grid), sh = [], ln = [];
+    const sa0 = light ? 0.16 : 0.32; sh.push(cx, cy, gz, 0, 0, 0, sa0);
+    for (let k = 0; k <= 48; k++) { const an = k / 48 * 2 * Math.PI; sh.push(cx + Math.cos(an) * f.radius * 0.5, cy + Math.sin(an) * f.radius * 0.5, gz, 0, 0, 0, 0); }
+    const fade = (x, y) => Math.max(0, 1 - (x * x + y * y) / (ext * ext));
+    for (let i = -6; i <= 6; i++) { const q = i / 6 * ext;
+      for (let k = 0; k < 12; k++) { const p0 = -ext + k / 12 * 2 * ext, p1 = p0 + 2 * ext / 12;
+        ln.push(cx + q, cy + p0, gz, ...gc, fade(q, p0) * 0.9, cx + q, cy + p1, gz, ...gc, fade(q, p1) * 0.9);
+        ln.push(cx + p0, cy + q, gz, ...gc, fade(p0, q) * 0.9, cx + p1, cy + q, gz, ...gc, fade(p1, q) * 0.9); } }
+    gl.depthMask(false);
+    fill(shadow, new Float32Array(sh)); bind(PL, shadow, [3, 4]); common(PL, U); gl.drawArrays(gl.TRIANGLE_FAN, 0, sh.length / 7);
+    fill(lines, new Float32Array(ln)); bind(PL, lines, [3, 4]); common(PL, U); gl.drawArrays(gl.LINES, 0, ln.length / 7);
+    gl.depthMask(true);
+    // hardware
+    const sky = light ? [1.0, 0.99, 0.97] : [0.78, 0.84, 0.92], gnd = light ? [0.34, 0.32, 0.30] : [0.10, 0.10, 0.12];
+    const hw = o => { if (!o.n) return; bind(PH, o, [3, 3, 4, 2]); common(PH, U); gl.uniform3fv(PH.u.uF, comb(0.7, -0.25, 0.6)); gl.uniform3fv(PH.u.uSky, sky); gl.uniform3fv(PH.u.uGnd, gnd);
+      gl.uniform3fv(PH.u.uHl, hexRGB(tokens.dim)); gl.drawArrays(gl.TRIANGLES, 0, o.n); };
+    hw(hwOp);
+    if (hwTr.n) { gl.depthMask(false); hw(hwTr); gl.depthMask(true); }
+    // pattern
+    if (shown && f.patR > 0) {
+      bind(PP, patV, [3, 3, 2]); common(PP, U); gl.uniform3fv(PP.u.uC, shown.c); gl.uniform1f(PP.u.uR, f.patR); gl.uniform1f(PP.u.uA, radOpacity); gl.uniform1f(PP.u.uDb, 1);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, patIdx);
+      if (radOpacity > 0.97) gl.drawElements(gl.TRIANGLES, patCount, gl.UNSIGNED_SHORT, 0);
+      else { gl.depthMask(false); gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); gl.drawElements(gl.TRIANGLES, patCount, gl.UNSIGNED_SHORT, 0);
+        gl.cullFace(gl.BACK); gl.drawElements(gl.TRIANGLES, patCount, gl.UNSIGNED_SHORT, 0); gl.disable(gl.CULL_FACE); gl.depthMask(true); }
+    }
+  }
+  function clear() { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); }
+  return { ok: true, setScene, setPattern, step, draw, resize, clear, legend: () => legend, floor: () => hwLo[2] };
+})();
+
 /* ---------- 3D render ---------- */
 function resize() {
   const r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); render();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); if (G3.ok) G3.resize(r.width, r.height, dpr); render();
 }
 function project(p, scale, cx, cy) {
   const ca = Math.cos(cam.yaw), sa = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
   const x = p.x * ca - p.y * sa, y = p.x * sa + p.y * ca;
-  return { x: cx + x * scale + cam.panX, y: cy + (-p.z * cp + y * sp) * scale + cam.panY, depth: y * cp + p.z * sp };
+  // Viewer on the −y side at yaw 0: x to the right, z up, +y away. Right-handed, so helices keep their hand.
+  return { x: cx + x * scale + cam.panX, y: cy + (-p.z * cp - y * sp) * scale + cam.panY, depth: -y * cp + p.z * sp };
 }
 function render() {
   const W = canvas.clientWidth, H = canvas.clientHeight; if (!W || !H) return;
   ctx.clearRect(0, 0, W, H);
-  if (!model.length) return;
+  if (!model.length) { if (G3.ok) G3.clear(); return; }
   const pts = model.flatMap(s => [s.a, s.b]), mn = [1e12, 1e12, 1e12], mx = [-1e12, -1e12, -1e12];
   pts.forEach(p => [p.x, p.y, p.z].forEach((n, i) => { mn[i] = Math.min(mn[i], n); mx[i] = Math.max(mx[i], n); }));
   const c = v((mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2);
@@ -1779,26 +2110,34 @@ function render() {
   const scale = Math.min(W, H) * 0.8 / fit * cam.zoom;
   const pt = p => project(v(p.x - c.x, p.y - c.y, p.z - c.z), scale, W / 2, H / 2);
 
-  ctx.strokeStyle = tokens.grid; ctx.lineWidth = 1;
-  const gz = mn[2], ext = radius * 0.7, step = ext / 4;
-  for (let i = -4; i <= 4; i++) {
-    let a = pt(v(c.x + i * step, c.y - ext, gz)), b = pt(v(c.x + i * step, c.y + ext, gz)); line(a, b);
-    a = pt(v(c.x - ext, c.y + i * step, gz)); b = pt(v(c.x + ext, c.y + i * step, gz)); line(a, b);
-  }
   const o = res.feed, al = radius * 0.22;
+  let segs;
+  if (G3.ok) {
+    G3.setScene(res, [colorMode, highlight, $("material").value, $("diameter").value, tokens.fg, tokens.dim].join("|"));
+    if (G3.setPattern(radOn ? sim : null, patScale, performance.now())) kick();
+    G3.draw({ c, radius, scale, W, H, floorZ: Math.min(mn[2], G3.floor()) - radius * 0.02, patR: radius * 0.7 });
+    segs = model.map(s => ({ ...s, A: pt(s.a), B: pt(s.b) }));
+  } else {
+    ctx.strokeStyle = tokens.grid; ctx.lineWidth = 1;
+    const gz = mn[2], ext = radius * 0.7, step = ext / 4;
+    for (let i = -4; i <= 4; i++) {
+      let a = pt(v(c.x + i * step, c.y - ext, gz)), b = pt(v(c.x + i * step, c.y + ext, gz)); line(a, b);
+      a = pt(v(c.x - ext, c.y + i * step, gz)); b = pt(v(c.x + ext, c.y + i * step, gz)); line(a, b);
+    }
+    drawRadiation(pt, scale, radius);
+    segs = model.map(s => ({ ...s, A: pt(s.a), B: pt(s.b) })).sort((p, q) => (p.A.depth + p.B.depth) - (q.A.depth + q.B.depth));
+    segs.forEach(s => {
+      const col = tokens.roles[s.role] || tokens.fg, hl = highlight && s.rowId === highlight;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = tokens.halo; ctx.lineWidth = s.role === "boom" ? 9 : 8; line(s.A, s.B);
+      ctx.strokeStyle = col; ctx.lineWidth = hl ? 7 : (s.role === "boom" ? 4 : 4.5); line(s.A, s.B);
+      if (hl) { ctx.strokeStyle = tokens.dim; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); line(s.A, s.B); ctx.setLineDash([]); }
+    });
+  }
   [[v(al, 0, 0), "X"], [v(0, al, 0), "Y"], [v(0, 0, al), "Z"]].forEach(([e, l]) => {
     const a = pt(o), b = pt(v(o.x + e.x, o.y + e.y, o.z + e.z));
     ctx.globalAlpha = .55; ctx.strokeStyle = tokens.muted; ctx.setLineDash([3, 3]); line(a, b); ctx.setLineDash([]); ctx.globalAlpha = 1;
     ctx.fillStyle = tokens.muted; ctx.font = "11px " + font(); ctx.fillText(l, b.x + 4, b.y - 2);
-  });
-  drawRadiation(pt, scale, radius);
-  const segs = model.map(s => ({ ...s, A: pt(s.a), B: pt(s.b) })).sort((p, q) => (p.A.depth + p.B.depth) - (q.A.depth + q.B.depth));
-  segs.forEach(s => {
-    const col = tokens.roles[s.role] || tokens.fg, hl = highlight && s.rowId === highlight;
-    ctx.lineCap = "round";
-    ctx.strokeStyle = tokens.halo; ctx.lineWidth = s.role === "boom" ? 9 : 8; line(s.A, s.B);
-    ctx.strokeStyle = col; ctx.lineWidth = hl ? 7 : (s.role === "boom" ? 4 : 4.5); line(s.A, s.B);
-    if (hl) { ctx.strokeStyle = tokens.dim; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); line(s.A, s.B); ctx.setLineDash([]); }
   });
   const f = pt(o); ctx.fillStyle = tokens.feed; ctx.strokeStyle = tokens.halo; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(f.x, f.y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -1827,13 +2166,16 @@ function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.a
 
 /* ---------- Pointer, touch and keyboard ---------- */
 const pointers = new Map(); let pinch = null;
-canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button }); pinch = null; });
+canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, t: performance.now() }); pinch = null;
+  anim.drag = true; anim.vel = null; anim.tween = null; });
 canvas.addEventListener("pointermove", e => {
   const p = pointers.get(e.pointerId); if (!p) return;
   const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
   if (pointers.size === 1) {
     if (p.button === 2 || p.button === 1 || e.shiftKey) { cam.panX += dx; cam.panY += dy; }
-    else { cam.yaw += dx * 0.009; cam.pitch = Math.max(-1.55, Math.min(1.55, cam.pitch + dy * 0.009)); }
+    else { const now = performance.now(), dt = Math.max(8, now - p.t); p.t = now;
+      cam.yaw += dx * 0.009; cam.pitch = clampPitch(cam.pitch + dy * 0.009);
+      const vy = dx * 0.009 / dt, vp = dy * 0.009 / dt, o = anim.vel || { y: 0, p: 0 }; anim.vel = { y: o.y * 0.4 + vy * 0.6, p: o.p * 0.4 + vp * 0.6, t: now }; }
   } else if (pointers.size === 2) {
     const [a, b] = [...pointers.values()], dist = Math.hypot(a.x - b.x, a.y - b.y), mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     if (pinch) { cam.zoom = clampZoom(cam.zoom * dist / pinch.dist); cam.panX += mid.x - pinch.mid.x; cam.panY += mid.y - pinch.mid.y; }
@@ -1841,7 +2183,9 @@ canvas.addEventListener("pointermove", e => {
   }
   render();
 });
-const endPtr = e => { pointers.delete(e.pointerId); pinch = null; };
+const endPtr = e => { pointers.delete(e.pointerId); pinch = null; if (pointers.size) return;
+  anim.drag = false;
+  if (anim.vel && !reduceMotion.matches && performance.now() - anim.vel.t < 80) kick(); else { anim.vel = null; if (anim.spin) kick(); } };
 canvas.addEventListener("pointerup", endPtr); canvas.addEventListener("pointercancel", endPtr);
 canvas.addEventListener("contextmenu", e => e.preventDefault());
 canvas.addEventListener("wheel", e => { e.preventDefault(); cam.zoom = clampZoom(cam.zoom * Math.exp(-e.deltaY * 0.001)); render(); }, { passive: false });
@@ -1849,26 +2193,53 @@ canvas.addEventListener("keydown", e => {
   const k = e.key, st = 0.08; let used = true;
   if (k === "ArrowLeft") e.shiftKey ? cam.panX -= 20 : cam.yaw -= st;
   else if (k === "ArrowRight") e.shiftKey ? cam.panX += 20 : cam.yaw += st;
-  else if (k === "ArrowUp") e.shiftKey ? cam.panY -= 20 : cam.pitch = Math.max(-1.55, cam.pitch - st);
-  else if (k === "ArrowDown") e.shiftKey ? cam.panY += 20 : cam.pitch = Math.min(1.55, cam.pitch + st);
+  else if (k === "ArrowUp") e.shiftKey ? cam.panY -= 20 : cam.pitch = clampPitch(cam.pitch - st);
+  else if (k === "ArrowDown") e.shiftKey ? cam.panY += 20 : cam.pitch = clampPitch(cam.pitch + st);
   else if (k === "+" || k === "=") cam.zoom = clampZoom(cam.zoom * 1.15);
   else if (k === "-" || k === "_") cam.zoom = clampZoom(cam.zoom / 1.15);
   else if (k === "0") setView("iso");
   else used = false;
-  if (used) { e.preventDefault(); render(); }
+  if (used) { e.preventDefault(); anim.vel = null; render(); }
 });
 const clampZoom = z => Math.max(0.15, Math.min(12, z));
-const VIEWS = { front: [0, 0], side: [Math.PI / 2, 0], top: [0, Math.PI / 2], iso: [-0.7, 0.42] };
-function setView(n) { const [y, p] = VIEWS[n]; cam = { yaw: y, pitch: p, zoom: 1, panX: 0, panY: 0 }; render(); }
+const clampPitch = p => Math.max(-1.55, Math.min(1.55, p));
+const VIEWS = { front: [0, 0], side: [Math.PI / 2, 0], top: [0, Math.PI / 2], iso: [-0.65, 0.45] };
+/* Camera motion: eased moves between views, a little momentum after a drag, and an optional slow spin.
+   All of it is off when the system asks for reduced motion. */
+const anim = { tween: null, vel: null, spin: false, drag: false, raf: 0, last: 0 };
+function kick() { if (!anim.raf) anim.raf = requestAnimationFrame(tick); }
+function tick(ts) {
+  anim.raf = 0; const dt = anim.last ? Math.min(50, ts - anim.last) : 16; anim.last = ts; let more = false;
+  if (anim.tween) { const w = anim.tween, t = Math.min(1, (ts - w.t0) / w.ms), e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    for (const k in w.to) cam[k] = w.from[k] + (w.to[k] - w.from[k]) * e;
+    if (t < 1) more = true; else anim.tween = null; }
+  if (anim.vel && !anim.drag) { cam.yaw += anim.vel.y * dt; cam.pitch = clampPitch(cam.pitch + anim.vel.p * dt); const k = Math.exp(-dt / 260); anim.vel.y *= k; anim.vel.p *= k;
+    if (Math.abs(anim.vel.y) + Math.abs(anim.vel.p) < 3e-5) anim.vel = null; else more = true; }
+  if (anim.spin && !anim.drag && !anim.tween && !document.hidden) { cam.yaw += dt * 0.00032; more = true; }
+  if (G3.ok && G3.step(ts)) more = true;
+  render();
+  if (more) anim.raf = requestAnimationFrame(tick); else anim.last = 0;
+}
+function setView(n, instant) {
+  const [y, p] = VIEWS[n], to = { yaw: y, pitch: p, zoom: 1, panX: 0, panY: 0 }; anim.vel = null;
+  if (instant || reduceMotion.matches) { anim.tween = null; cam = to; render(); return; }
+  const from = { ...cam }; let dy = (to.yaw - from.yaw) % (2 * Math.PI); if (dy > Math.PI) dy -= 2 * Math.PI; if (dy < -Math.PI) dy += 2 * Math.PI; to.yaw = from.yaw + dy;
+  anim.tween = { from, to, t0: performance.now(), ms: 520 }; kick();
+}
 document.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
 function toggle(btn, fn) { btn.addEventListener("click", () => { const on = btn.getAttribute("aria-pressed") !== "true"; btn.setAttribute("aria-pressed", on); fn(on); render(); }); }
 toggle($("labelsBtn"), on => showLabels = on);
 toggle($("dimsBtn"), on => showDims = on);
+$("colorBtn").addEventListener("click", () => { const on = $("colorBtn").getAttribute("aria-pressed") !== "true"; $("colorBtn").setAttribute("aria-pressed", on);
+  colorMode = on ? "role" : "real"; store.set("aw-color", colorMode); render(); renderLegend(); });
+$("spinBtn").addEventListener("click", () => { const on = $("spinBtn").getAttribute("aria-pressed") !== "true"; $("spinBtn").setAttribute("aria-pressed", on);
+  anim.spin = on; store.set("aw-spin", on ? "1" : "0"); if (on) kick(); });
+$("patScale").addEventListener("change", () => { patScale = $("patScale").value; store.set("aw-patscale", patScale); updateSim(); render(); });
 $("rows").addEventListener("click", e => {
   const tr = e.target.closest("tr[data-id]"); if (!tr) return;
   highlight = highlight === tr.dataset.id ? null : tr.dataset.id;
   document.querySelectorAll("#rows tr").forEach(r => r.classList.toggle("hl", r.dataset.id === highlight));
-  render();
+  render(); renderLegend();
 });
 $("rows").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("tr[data-id]")) { e.preventDefault(); e.target.click(); } });
 
@@ -1981,15 +2352,19 @@ $("type").value = "dip";
 const savedFx = store.get("aw-fx"); fxOn = savedFx !== "0";
 function setFx(on, save) { fxOn = on; $("fxBtn").setAttribute("aria-pressed", on); $("fxBtn").textContent = "Animation: " + (on ? "On" : "Off"); if (save) store.set("aw-fx", on ? "1" : "0"); fxUpdate(); }
 $("fxBtn").addEventListener("click", () => setFx(!fxOn, true));
-reduceMotion.addEventListener("change", fxUpdate);
+reduceMotion.addEventListener("change", () => { fxUpdate(); if (reduceMotion.matches) { anim.spin = false; anim.vel = null; anim.tween = null; $("spinBtn").setAttribute("aria-pressed", "false"); } });
 document.addEventListener("visibilitychange", fxUpdate);
 function setRad(on, save) { radOn = on; $("radBtn").setAttribute("aria-pressed", on); $("radOp").disabled = !on; if (save) store.set("aw-rad2", on ? "1" : "0"); render(); }
 $("radBtn").addEventListener("click", () => setRad(!radOn, true));
 $("radOp").addEventListener("input", () => { radOpacity = +$("radOp").value / 100; store.set("aw-radop", $("radOp").value); render(); });
 const savedOp = store.get("aw-radop"); if (savedOp && +savedOp >= 15 && +savedOp <= 100) { $("radOp").value = savedOp; radOpacity = +savedOp / 100; }
 setRad(store.get("aw-rad2") !== "0", false);
+{ const c = store.get("aw-color"); if (c === "role") { colorMode = "role"; $("colorBtn").setAttribute("aria-pressed", "true"); }
+  const ps = store.get("aw-patscale"); if (ps === "lin" || ps === "db") { patScale = ps; $("patScale").value = ps; }
+  if (store.get("aw-spin") === "1" && !reduceMotion.matches) { anim.spin = true; $("spinBtn").setAttribute("aria-pressed", "true"); }
+  if (G3.ok) document.querySelector(".viewwrap").classList.add("gl"); else { $("colorBtn").hidden = true; } }
 $("copyMail").addEventListener("click", () => copyText("bardhines@gmail.com", $("copyMail"), "Copy email"));
-generate(); resize();
+generate(); resize(); renderLegend(); if (anim.spin) kick();
 let testsRun = false;
 document.querySelector('[data-tab="tTests"]').addEventListener("click", () => { if (!testsRun) { testsRun = true; $("testSummary").textContent = "Running…"; setTimeout(showTests, 30); } });
 setFx(fxOn, false);
